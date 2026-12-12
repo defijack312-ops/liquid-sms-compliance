@@ -1,0 +1,28 @@
+name: Enable and check GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable Pages from main / (root)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -x
+          gh api repos/${{ github.repository }}/pages || true
+          gh api -X POST repos/${{ github.repository }}/pages -f "source[branch]=main" -f "source[path]=/" || true
+          gh api -X PUT repos/${{ github.repository }}/pages -f "source[branch]=main" -f "source[path]=/" -f build_type=legacy || true
+          gh api repos/${{ github.repository }}/pages || true
+      - name: Fallback - enable via configure-pages (Actions build type)
+        id: cfg
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+          token: ${{ github.token }}
